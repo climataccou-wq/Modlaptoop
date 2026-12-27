@@ -1,0 +1,35 @@
+name: Build mod
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and arrange files
+        run: |
+          if [ -f laptopphone-github.zip ]; then unzip -o laptopphone-github.zip; fi
+          J=src/main/java/com/gadgets/laptopphone
+          R=src/main/resources
+          A=$R/assets/laptopphone
+          L=$R/data/laptopphone/loot_table/blocks
+          mkdir -p $J $R/META-INF $A/{blockstates,items,lang,models/block,textures/block} $L
+          cp *.java $J/
+          cp neoforge.mods.toml $R/META-INF/
+          for f in model_*.json; do cp $f $A/models/block/${f#model_}; done
+          for f in state_*.json; do cp $f $A/blockstates/${f#state_}; done
+          for f in item_*.json; do cp $f $A/items/${f#item_}; done
+          for f in lang_*.json; do cp $f $A/lang/${f#lang_}; done
+          for f in loot_*.json; do cp $f $L/${f#loot_}; done
+          for f in tex_*.png; do cp $f $A/textures/block/${f#tex_}; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.2.1
+      - run: gradle build --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: laptopphone-jar
+          path: build/libs/*.jar
